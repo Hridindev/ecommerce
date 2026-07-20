@@ -4,9 +4,8 @@ import { Route, Routes } from "react-router-dom";
 import axios from "axios";
 
 // Actions
-import { addProducts } from "./features/products/productSlice";
+import { addProducts } from "./features/Products/ProductSlice";
 
-// Components & Pages (Statically Imported)
 import HomeLayout from "./components/HomeLayout";
 import Home from "./pages/Home";
 
