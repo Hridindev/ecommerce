@@ -25,7 +25,7 @@ const App = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await axios.get("https://dummyjson.com/products?limit=194");
+        const response = await axios.get("http://127.0.0.1:8000/rest/products/");
         dispatch(addProducts(response.data.products));
       } catch (error) {
         console.error("Error fetching products:", error);

@@ -1,33 +1,52 @@
-import React, { useEffect, useState } from 'react'
-import ProductCard from './ProductCard'
-import { useSelector } from 'react-redux'
-import Loading from './Loading'
-import { useParams, Link } from 'react-router-dom'
-import { FiArrowLeft } from "react-icons/fi"
-import Search from './Search'
-import Categories from './Categories' 
-import axios from 'axios'
+import React, { useEffect, useState } from 'react';
+import ProductCard from './ProductCard';
+import { useDispatch, useSelector } from 'react-redux';
+import Loading from './Loading';
+import { useParams, Link } from 'react-router-dom';
+import { FiArrowLeft } from "react-icons/fi";
+import Search from './Search';
+import Categories from './Categories';
+import axios from 'axios';
+import { addProducts } from '../features/Products/ProductSlice';
 
 const Products = ({ limit }) => {
-    const { id } = useParams()
+    const { id } = useParams();
     const isHomePage = !!limit;
+    const dispatch = useDispatch();
 
-    const { data, loading } = useSelector((state) => state.products)
-    const [categorisedProducts, setCategorisedProducts] = useState([])
-    const [products, setProducts] = useState([])
+    const { data, loading } = useSelector((state) => state.products);
+    const [categorisedProducts, setCategorisedProducts] = useState([]);
+    const [products, setProducts] = useState([]);
 
-    const [singleProduct, setSingleProduct] = useState(null)
-    const [singleLoading, setSingleLoading] = useState(false)
-    const [searchTerm, setSearchTerm] = useState('')
+    const [singleProduct, setSingleProduct] = useState(null);
+    const [singleLoading, setSingleLoading] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    // FETCH ALL PRODUCTS IF STORE IS EMPTY
+    useEffect(() => {
+        const fetchAllProducts = async () => {
+            if (id || (data && data.length > 0)) return;
+
+            try {
+                const response = await axios.get('https://dummyjson.com/products?limit=100');
+                dispatch(addProducts(response.data.products || []));
+            } catch (error) {
+                console.error("Error fetching products:", error);
+                dispatch(addProducts([]));
+            }
+        };
+
+        fetchAllProducts();
+    }, [id, data, dispatch]);
 
     // SYNC PRODUCTS STATE
     useEffect(() => {
         if (categorisedProducts.length > 0) {
-            setProducts(categorisedProducts)
+            setProducts(categorisedProducts);
         } else {
-            setProducts(data || [])
+            setProducts(data || []);
         }
-    }, [categorisedProducts, data])
+    }, [categorisedProducts, data]);
 
     // FETCH SINGLE PRODUCT BY ID
     useEffect(() => {
@@ -35,28 +54,27 @@ const Products = ({ limit }) => {
             if (!id) return;
 
             try {
-                setSingleLoading(true)
-                const response = await axios.get(`https://dummyjson.com/products/${id}`)
-                setSingleProduct(response.data)
+                setSingleLoading(true);
+                const response = await axios.get(`https://dummyjson.com/products/${id}`);
+                setSingleProduct(response.data);
             } catch (error) {
-                console.error("Error fetching single product:", error)
+                console.error("Error fetching single product:", error);
             } finally {
-                setSingleLoading(false)
+                setSingleLoading(false);
             }
-        }
-        fetchSingleProduct()
-    }, [id])
+        };
+        fetchSingleProduct();
+    }, [id]);
 
     // LOADING RENDER CONDITIONAL
     if (loading || (id && singleLoading)) {
-        return <Loading />
+        return <Loading />;
     }
 
     // --- 1. SINGLE PRODUCT VIEW ---
     if (id && singleProduct) {
         return (
             <div className="p-4 max-w-6xl mx-auto pt-24">
-                {/* Back Button */}
                 <Link
                     to="/products"
                     className="text-blue-600 hover:text-blue-800 mb-6 flex items-center gap-2 font-semibold text-lg w-fit"
@@ -65,7 +83,6 @@ const Products = ({ limit }) => {
                     <span>Back to Products List</span>
                 </Link>
 
-                {/* Main Product Detail Card */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
                     <div className="flex items-center justify-center bg-slate-50 rounded-xl p-4 h-96">
                         <img src={singleProduct.thumbnail} alt={singleProduct.title} className="max-h-full object-contain" />
@@ -88,7 +105,6 @@ const Products = ({ limit }) => {
                             </div>
                         </div>
 
-                        {/* Metadata Details */}
                         <div className="mt-8 space-y-2 border-t pt-4 text-sm border-gray-300 font-bold text-gray-800">
                             <div className="flex justify-between"><span>Weight:</span> <span className="font-semibold text-gray-900">{singleProduct.weight}g</span></div>
                             <div className="flex justify-between"><span>Warranty:</span> <span className="font-semibold text-gray-900">{singleProduct.warrantyInformation}</span></div>
@@ -97,7 +113,6 @@ const Products = ({ limit }) => {
                     </div>
                 </div>
 
-                {/* Customer Reviews Section */}
                 <div className="mt-12">
                     <h2 className="text-2xl font-bold text-gray-900 mb-6 px-2">
                         Customer Reviews ({singleProduct.reviews ? singleProduct.reviews.length : 0})
@@ -137,29 +152,24 @@ const Products = ({ limit }) => {
                     )}
                 </div>
             </div>
-        )
+        );
     }
 
     // --- 2. GRID VIEW (NORMAL PRODUCTS LIST) ---
-    const safeProducts = products || [];
+    const safeProducts = Array.isArray(products) ? products : [];
 
-    const filteredProducts = safeProducts.filter((product) => 
-        product.title.toLowerCase().includes(searchTerm.toLowerCase())
+    const filteredProducts = safeProducts.filter((product) =>
+        (product?.title || "").toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     const displayedProducts = limit ? filteredProducts.slice(0, limit) : filteredProducts;
 
     return (
         <>
-
             {!isHomePage && (
                 <div className='sticky top-16 left-0 z-30 bg-white w-full border-b border-gray-100 pt-10 pb-5 px-6 md:px-12'>
                     <div className="max-w-7xl mx-auto flex flex-col gap-4">
-                        
-                       
                         <Search searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
-
-                        {/* Categories */}
                         <Categories 
                             setCategorisedProducts={setCategorisedProducts} 
                             setSearchTerm={setSearchTerm} 
@@ -168,22 +178,19 @@ const Products = ({ limit }) => {
                 </div>
             )}
 
-            {/* PRODUCTS GRID */}
-            <div className={`relative z-0 max-w-7xl mx-auto p-6 md:p-12 pt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6`}>
-                {
-                    displayedProducts.length > 0 ? (
-                        displayedProducts.map((product) => (
-                            <ProductCard key={product.id} product={product} />
-                        ))
-                    ) : (
-                        <div className="col-span-full text-center py-12 text-gray-400">
-                            No products found matching "{searchTerm}"
-                        </div>
-                    )
-                }
+            <div className="relative z-0 max-w-7xl mx-auto p-6 md:p-12 pt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {displayedProducts.length > 0 ? (
+                    displayedProducts.map((product) => (
+                        <ProductCard key={product.id} product={product} />
+                    ))
+                ) : (
+                    <div className="col-span-full text-center py-12 text-gray-400">
+                        No products found matching "{searchTerm}"
+                    </div>
+                )}
             </div>
         </>
-    )
-}
+    );
+};
 
-export default Products
+export default Products;
